@@ -48,7 +48,8 @@ const context = vm.createContext({ document, window: {
 }, Intl, Date, Map, Float32Array, performance, console, setTimeout: () => 0, clearTimeout: () => {}, navigator: {},
 Option: class extends Element { constructor(text, value) { super(); this.textContent = text; this.value = value; } },
 });
-vm.runInContext(fs.readFileSync('ui/app.js', 'utf8').replace(/void poll\(\);[\s\S]*$/, ''), context);
+const models = fs.readFileSync('ui/models.js', 'utf8').replace('export async function', 'async function');
+vm.runInContext(models, context);
 const run = code => vm.runInContext(code, context);
 const plain = value => JSON.parse(JSON.stringify(value));
 (async () => {

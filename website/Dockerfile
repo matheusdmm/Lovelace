@@ -2,8 +2,9 @@ FROM oven/bun:1.4.5 AS build
 WORKDIR /app/web
 COPY web/package.json web/bun.lock ./
 RUN bun install --frozen-lockfile --ignore-scripts
-COPY web/*.js ./
-COPY web/tinyasr/ ./tinyasr/
+COPY web/build.js web/sw.js ./
+COPY web/src/ ./src/
+COPY web/workers/ ./workers/
 COPY ui/ /app/ui/
 COPY website/ /app/website/
 RUN bun ../website/build.js

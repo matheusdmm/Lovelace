@@ -1,7 +1,9 @@
+const WAV_HEADER_BYTES = 44;
+
 export function wav(parts) {
   const size = parts.reduce((n, part) => n + part.byteLength, 0);
   if (!size) throw Error("No audio captured");
-  const header = new DataView(new ArrayBuffer(44));
+  const header = new DataView(new ArrayBuffer(WAV_HEADER_BYTES));
   function tag(i, text) {
     for (const c of text) header.setUint8(i++, c.charCodeAt(0));
   }
@@ -25,6 +27,13 @@ export function wav(parts) {
     header.setUint16(offset, value, true);
   return new Blob([header, ...parts], { type: "audio/wav" });
 }
+
+// Only for mono PCM recordings written by wav() above.
+export async function recordingSamples(blob) {
+  const pcm = new Int16Array(await blob.slice(WAV_HEADER_BYTES).arrayBuffer());
+  return Float32Array.from(pcm, (sample) => sample / 32768);
+}
+
 export async function capture(id, level, onChunk) {
   const context = new AudioContext({ sampleRate: 16000 });
   let stream;

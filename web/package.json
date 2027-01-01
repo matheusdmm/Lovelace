@@ -3,8 +3,8 @@
   "scripts": {
     "build": "bun build.js",
     "dev": "bun build.js && bun serve.js",
-    "test": "node --test core.test.js",
-    "smoke": "bun build.js && node smoke.js"
+    "test": "node --test tests/core.test.js",
+    "smoke": "bun build.js && node tests/smoke.js"
   },
   "dependencies": {
     "@huggingface/transformers": "3.8.1",

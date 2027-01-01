@@ -1,5 +1,5 @@
 import { env, pipeline } from "@huggingface/transformers";
-import { normalize } from "./core.js";
+import { normalize } from "../src/core.js";
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 env.backends.onnx.wasm.wasmPaths = new URL("./", self.location.href).href;

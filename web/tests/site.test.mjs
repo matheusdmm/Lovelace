@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 
-const origin = "http://127.0.0.1:4175";
+const origin = "http://127.0.0.1:" + (process.env.PORT || 4175);
 const browser = await chromium.launch({ channel: process.env.CHANNEL || "msedge" });
 try {
   const page = await browser.newPage();
@@ -18,6 +18,13 @@ try {
       assert.ok(await link.isVisible());
       assert.match(await link.getAttribute("href"), /github.com.*releases/);
     }
+    const language = page.locator("#pack-language");
+    await language.selectOption("pt");
+    assert.equal(await page.locator("#pack-size").textContent(), "34.9 MB");
+    assert.match(await page.locator("#pack-sharing").textContent(), /Spanish, Italian/);
+    await language.selectOption("bn");
+    assert.equal(await page.locator("#pack-sharing").textContent(), "Dedicated language pack.");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (area === ".download-list") await page.click(".hero-actions .button-secondary");
     await page.click(area + ' a[href="./app/"]');
     await page.waitForSelector("#install");

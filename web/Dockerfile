@@ -3,8 +3,9 @@ WORKDIR /app/web
 COPY web/package.json web/bun.lock ./
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY ui/ /app/ui/
-COPY web/*.js ./
-COPY web/tinyasr/ ./tinyasr/
+COPY web/build.js web/sw.js ./
+COPY web/src/ ./src/
+COPY web/workers/ ./workers/
 RUN bun run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine

@@ -62,6 +62,22 @@ for (let index = 0; index < 111; index += 1) {
   waveform.append(bar);
 }
 
+const language = document.querySelector("#pack-language");
+if (language.options.length) {
+  function showPack() {
+    const { size, others } = language.selectedOptions[0].dataset;
+    document.querySelector("#pack-size").textContent = size + " MB";
+    document.querySelector("#pack-sharing").textContent = others
+      ? "Also includes " + others + "."
+      : "Dedicated language pack.";
+  }
+  const preferred = navigator.language.split("-")[0];
+  language.value = [...language.options].some(option => option.value === preferred) ? preferred : "en";
+  language.addEventListener("change", showPack);
+  showPack();
+  document.querySelector(".pack-preview").hidden = false;
+}
+
 const platforms = document.querySelectorAll("[data-platform]");
 
 for (const button of platforms) {

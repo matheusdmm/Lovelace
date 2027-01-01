@@ -468,6 +468,51 @@ img {
   line-height: 1.58;
   padding-bottom: 2px;
 }
+.web-guide {
+  border-bottom: 1px solid var(--line);
+}
+.web-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 355px);
+  gap: 32px;
+  border-top: 1px solid var(--line);
+  padding-block: 30px;
+}
+.web-start h3,
+.pack-preview label {
+  font-size: 1.16rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.web-start p {
+  max-width: 60ch;
+  margin-top: 10px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.web-start .button {
+  margin-top: 20px;
+}
+.pack-preview select {
+  display: block;
+  width: 100%;
+  margin-block: 14px;
+  padding: 11px;
+  border: 1px solid var(--selection-line);
+  background: var(--selection);
+  color: var(--ink);
+  font: inherit;
+}
+.pack-preview strong {
+  font: 600 1.7rem/1.2 var(--mono);
+  color: var(--wine);
+}
+.pack-preview p {
+  font-size: 0.9rem;
+}
+.source-list code {
+  overflow-wrap: anywhere;
+}
 .session-preview {
   max-width: 1050px;
   margin-inline: auto;
@@ -841,7 +886,7 @@ code {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   :root {
     --header-height: 104px;
   }
@@ -893,8 +938,11 @@ code {
   .section {
     padding-block: 53px 55px;
   }
+  .web-start,
   .section-heading {
     grid-template-columns: 1fr;
+  }
+  .section-heading {
     gap: 11px;
     margin-bottom: 21px;
   }

@@ -1,5 +1,5 @@
 import { CreateMLCEngine } from "@mlc-ai/web-llm";
-import { batches, summarizeBatch } from "./core.js";
+import { batches, summarizeBatch } from "../src/core.js";
 const schema = JSON.stringify({
   type: "object",
   properties: {

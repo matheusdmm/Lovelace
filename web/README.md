@@ -21,7 +21,7 @@ For **Live**, choose a default spoken language in **Settings**. The 94 language,
 
 The browser fetches the selected INT4 model, Silero VAD and TinyPar directly from [Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models), about 35 MB for Portuguese or 36 MB for English. The worker checks SHA-256 before caching and loading. Only explicit installation fetches missing TinyASR weights. Select **Check models** if the cache was evicted.
 
-The recorder feeds 16 kHz PCM to a dedicated single-threaded WASM worker every 128 ms. Draft text can change until the final pass. Stop saves the WAV before finalizing the transcript. If transcription fails, resume from the recording. The default Live profile uses no remote inference or GPU. See [runtime provenance and licenses](tinyasr/NOTICE.txt).
+The recorder feeds 16 kHz PCM to a dedicated single-threaded WASM worker every 128 ms. Draft text can change until the final pass. Stop saves the WAV before finalizing the transcript. If transcription fails, resume from the recording. The default Live profile uses no remote inference or GPU. See [runtime provenance and licenses](src/tinyasr/NOTICE.txt).
 
 WebGPU profiles use FP16 when supported, otherwise FP32. Qwen uses 4-bit weights. Transformers.js and WebLLM cache public model files from Hugging Face. WebLLM downloads a compiled model library from GitHub. These hosts can see download requests. Each engine runs in a separate worker, disposed before the next starts. The browser may reclaim caches. Offline use requires a completed install, the service worker and retained files.
 
@@ -36,7 +36,7 @@ bun run smoke
 
 Smoke uses installed Edge (set CHANNEL=chrome for Chrome), a temporary profile, synthetic microphone, real GPU probe where supported, blocked remote downloads and stubbed inference. It checks worker startup, offline reload, audio playback metadata, persistence and citation navigation. Measure real inference separately using the file benchmark.
 
-For a real offline test, start the [combined site](../website/README.md) on port 4175. From this directory run `node tinyasr.test.mjs path/to/speech.wav pt` or replace `pt` with `en`. Use a synthetic recording with at least two spoken sentences. This test downloads real models to a temporary browser profile, disables networking, records from the WAV and checks live text, persistence and reprocessing.
+For a real offline test, start the [combined site](../website/README.md) on port 4175. From this directory run `node tests/tinyasr.test.mjs path/to/speech.wav pt` or replace `pt` with `en`. Use a synthetic recording with at least two spoken sentences. This test downloads real models to a temporary browser profile, disables networking, records from the WAV and checks live text, persistence and reprocessing.
 
 ## VPS
 

@@ -3,6 +3,8 @@
 
 Lovelace is an idea recorder for Windows and Linux that produces transcripts and summaries in Markdown. Each summary note links to the transcript segments that support it. Lovelace also generates timestamped SRT subtitles from video and audio files, including finished OBS Studio recordings. Media processing and inference stay on your machine.
 
+For the experimental browser recorder, see [Lovelace Web](web/README.md). The [website](website/README.md) serves the recorder under `/app/`. See the [maintenance guide](docs/maintenance.md) for module boundaries and checks by area.
+
 ## Features
 
 - Record from the system default microphone or choose an audio input, with a live input-level chart and recording timer.
@@ -132,10 +134,12 @@ Use `--language pt` for Brazilian Portuguese, `--language en` for English or `--
 
 ## Regression tests
 
-Run the suite from the project root.
+Run the native and shared UI checks from the project root.
 
 ```bash
 cargo test --locked --release --features desktop
+node tests/ui-job.cjs
+node tests/ui-models.cjs
 ```
 
 ## Pipeline and storage

@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-import { languages } from "./tinyasr/catalog.js";
+import { languages } from "../src/tinyasr/catalog.js";
 
 const browser = await chromium.launch({
   channel: process.env.CHANNEL || "msedge",

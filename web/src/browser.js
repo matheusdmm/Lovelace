@@ -1,6 +1,7 @@
 import * as db from "./storage.js";
 import { capture } from "./capture.js";
 import { documents } from "./core.js";
+import { processSession, transcriptionEngine } from "./pipeline.js";
 import { probeGPU } from "./gpu.js";
 import { beginLive } from "./tinyasr/live.js";
 import {
@@ -51,7 +52,6 @@ $("restart-description").textContent =
   "Reprocess the original recording and replace its transcript and summary. Audio is preserved.";
 const select = $("profile");
 const isTiny = () => profiles[select.value].tiny;
-const engine = () => (isTiny() ? "tinyasr/worker" : "whisper");
 let stream;
 let fp16 = false,
   gpu = false,
@@ -203,7 +203,7 @@ menu.button.onclick = async () => {
   }
 };
 const seconds = (ms) => (ms / 1000).toFixed(2) + "s";
-async function test(file) {
+async function checkModels(file) {
   if (busy() || testing || (file && !approved())) return;
   testing = true;
   controls();
@@ -221,19 +221,26 @@ async function test(file) {
       void navigator.storage?.persist?.().catch(() => {});
     }
     const language = $("language").value;
-    const w = await run(engine(), { samples, language, download: !file });
+    const transcription = await run(transcriptionEngine(profiles[select.value]), {
+      samples,
+      language,
+      download: !file,
+    });
     detail.push(
-      (isTiny() ? "TinyASR" : "Whisper") + " load " + seconds(w.load),
+      (isTiny() ? "TinyASR" : "Whisper") + " load " + seconds(transcription.load),
     );
-    if (file) detail.push("transcription " + seconds(w.elapsed));
-    if (!profiles[select.value].cpu) {
-      const q = await run("qwen", { segments: w.result, language });
-      detail.push("Qwen load " + seconds(q.load));
+    if (file) detail.push("transcription " + seconds(transcription.elapsed));
+    if (profiles[select.value].qwen) {
+      const summary = await run("qwen", {
+        segments: transcription.result,
+        language,
+      });
+      detail.push("Qwen load " + seconds(summary.load));
       if (file)
         detail.push(
-          "summary " + seconds(q.elapsed),
-          q.tokens
-            ? ((q.tokens * 1000) / q.elapsed).toFixed(1) + " tokens/s"
+          "summary " + seconds(summary.elapsed),
+          summary.tokens
+            ? ((summary.tokens * 1000) / summary.elapsed).toFixed(1) + " tokens/s"
             : "No speech detected",
         );
     }
@@ -250,45 +257,14 @@ async function test(file) {
     controls();
   }
 }
-$("install").onclick = () => test();
+$("install").onclick = () => checkModels();
 $("benchmark").onclick = () => $("sample").click();
 $("sample").onchange = (e) => {
   const file = e.target.files[0];
-  if (file) void test(file);
+  if (file) void checkModels(file);
   e.target.value = "";
 };
 
-async function processSession(id, language, restart, live) {
-  const session = await db.get(id);
-  if (!session) throw Error("Session no longer exists");
-  if (live) {
-    state.phase = "transcribing";
-    try {
-      session.segments = await live.finish();
-    } finally {
-      live.close();
-    }
-    await db.save(session);
-  } else if (!session.segments || restart) {
-    state.phase = "transcribing";
-    const blob = await db.get(id, "audio");
-    const pcm = new Int16Array(await blob.slice(44).arrayBuffer());
-    const w = await run(engine(), {
-      samples: Float32Array.from(pcm, (x) => x / 32768),
-      language,
-    });
-    session.segments = w.result;
-    session.notes = undefined;
-    await db.save(session);
-  }
-  if (!profiles[select.value].cpu) {
-    state.phase = "synthesizing";
-    session.notes = session.segments.length
-      ? (await run("qwen", { segments: session.segments, language })).result
-      : [];
-    await db.save(session);
-  }
-}
 function processJob(id, language, restart = false, live) {
   state = {
     phase: "preparing",
@@ -296,7 +272,17 @@ function processJob(id, language, restart = false, live) {
     attempt: state.attempt + (state.phase === "saving" ? 0 : 1),
   };
   controls();
-  void processSession(id, language, restart, live)
+  void processSession({
+    id,
+    language,
+    restart,
+    live,
+    profile: profiles[select.value],
+    run,
+    onPhase(phase) {
+      state.phase = phase;
+    },
+  })
     .then(() => {
       state.phase = "done";
       status("Saved in this browser.");
@@ -308,6 +294,8 @@ function processJob(id, language, restart = false, live) {
     })
     .finally(controls);
 }
+
+// Match the Tauri commands used by the shared UI.
 async function invoke(name, args = {}) {
   const { id, language } = args;
   switch (name) {

@@ -2,8 +2,11 @@
 !ui/
 !ui/**
 !web/
-!web/*.js
-!web/tinyasr/
-!web/tinyasr/**
+!web/build.js
+!web/sw.js
+!web/src/
+!web/src/**
+!web/workers/
+!web/workers/**
 !web/bun.lock
 !web/package.json

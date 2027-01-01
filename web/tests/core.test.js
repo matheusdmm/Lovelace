@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { batches, summarizeBatch, documents, normalize } from "./core.js";
-import { wav } from "./capture.js";
-import { Transcript } from "./tinyasr/transcript.js";
+import { batches, summarizeBatch, documents, normalize } from "../src/core.js";
+import { recordingSamples, wav } from "../src/capture.js";
+import { Transcript } from "../src/tinyasr/transcript.js";
 import {
   base,
   languages,
@@ -10,8 +10,8 @@ import {
   missingBytes,
   para,
   vad,
-} from "./tinyasr/catalog.js";
-import { languageName, whisperCode } from "./tinyasr/languages.js";
+} from "../src/tinyasr/catalog.js";
+import { languageName, whisperCode } from "../src/tinyasr/languages.js";
 
 test("TinyASR language catalog and shared packs", () => {
   assert.equal(packs.length, 37);
@@ -128,4 +128,9 @@ test("capture encodes mono PCM at 16 kHz", async () => {
   assert.equal(data.getUint32(24, true), 16000);
   assert.equal(data.getUint32(40, true), 4);
   assert.equal(data.getInt16(46, true), -123);
+});
+
+test("reprocessing reads the samples written by the recorder", async () => {
+  const audio = wav([new Int16Array([-32768, 0]), new Int16Array([16384])]);
+  assert.deepEqual(await recordingSamples(audio), new Float32Array([-1, 0, 0.5]));
 });

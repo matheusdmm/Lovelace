@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { relative, join } from "node:path";
 process.chdir(import.meta.dir);
 await cp("../ui", "dist", { recursive: true });
-await cp("tinyasr", "dist/tinyasr", { recursive: true });
+await cp("src", "dist", { recursive: true });
 const html = await readFile("dist/index.html", "utf8");
 if (!html.includes("./app.js")) throw Error("Missing shared UI entry");
 const webHtml = new HTMLRewriter()
@@ -17,21 +17,13 @@ const webHtml = new HTMLRewriter()
   .transform(html.replace("./app.js", "./browser.js"));
 await writeFile("dist/index.html", webHtml);
 const build = await Bun.build({
-  entrypoints: ["./whisper.js", "./qwen.js"],
+  entrypoints: ["./workers/whisper.js", "./workers/qwen.js"],
   outdir: "dist",
+  naming: "[name].[ext]",
   target: "browser",
   minify: true,
 });
 if (!build.success) throw new AggregateError(build.logs);
-for (const file of [
-  "browser.js",
-  "gpu.js",
-  "core.js",
-  "storage.js",
-  "capture.js",
-  "pcm.js",
-])
-  await cp(file, "dist/" + file);
 for (const ext of ["wasm", "mjs"]) {
   const file = "ort-wasm-simd-threaded.jsep." + ext;
   await cp("node_modules/onnxruntime-web/dist/" + file, "dist/" + file);

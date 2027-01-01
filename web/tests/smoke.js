@@ -15,7 +15,7 @@ const server = createServer(async (req, res) => {
   try {
     const data = await readFile(
       new URL(
-        "./dist" + (path === "/" ? "/index.html" : path),
+        "../dist" + (path === "/" ? "/index.html" : path),
         import.meta.url,
       ),
     );

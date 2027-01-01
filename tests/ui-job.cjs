@@ -38,7 +38,10 @@ const calls = [];
 const invoke = async(name,args)=>{calls.push({name,args}); return name==='status'?{phase:'transcribing',session:'sessao-1-0',attempt:2}:[];};
 const context = vm.createContext({document,window:{__TAURI__:{core:{invoke,convertFileSrc:x=>x},event:{listen:async()=>{}},webview:{getCurrentWebview:()=>({onDragDropEvent:async()=>{}})}}},
   Intl,Date,Map,Float32Array,performance,console,setTimeout:()=>0,clearTimeout:()=>{},navigator:{},Option:Element});
-const app = fs.readFileSync('ui/app.js','utf8').replace(/void poll\(\);[\s\S]*$/, '');
+// Model controls have their own DOM fixture in ui-models.cjs.
+const app = fs.readFileSync('ui/app.js', 'utf8')
+  .replace('import { refreshModels } from "./models.js";', 'const refreshModels = async () => {};')
+  .replace(/void poll\(\);[\s\S]*$/, '');
 context.window.addEventListener = () => {};
 vm.runInContext(app,context);
 assert.equal(nodes.get('log-navigation').hidden,true);

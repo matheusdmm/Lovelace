@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Record and transcribe locally in your browser with Lovelace. Get linked Markdown notes with WebGPU, or download the Windows or Linux app for SRT captions and OBS.">
+  <meta name="description" content="Transcribe speech live in your browser with Lovelace and TinyASR. Audio stays on your device. Get linked notes with WebGPU or use the desktop app for SRT captions and OBS.">
   <meta name="theme-color" content="#f8f6f0">
   <script src="theme.js"></script>
-  <title>Lovelace - Your voice outside your head.</title>
+  <title>Lovelace – Live transcription in your browser and notes on desktop</title>
   <link rel="icon" href="assets/lovelace.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
   <script src="repository.js?v=3af0313" defer></script>
@@ -19,11 +19,11 @@
     <div class="shell header-inner">
       <a class="brand" href="#top"><img src="assets/lovelace.png" width="30" height="30" alt=""> Lovelace</a>
       <nav aria-label="Main navigation">
-        <a href="#workflow">How it works</a>
+        <a href="#web">Web app</a>
+        <a href="#workflow">Desktop</a>
         <a href="#captions">Captions</a>
         <a href="#use-cases">Who it’s for</a>
         <a href="#source">Source</a>
-        <a href="#build-from-source">Build</a>
         <a href="#run-locally">Setup</a>
         <a href="#models">Models</a>
       </nav>
@@ -41,15 +41,16 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="shell hero-inner">
         <div class="hero-copy">
+          <a class="eyebrow" href="#web"><span class="signal-dot"></span>LIVE IN YOUR BROWSER ↓</a>
           <h1 id="hero-title">Think out<br><em>loud.</em></h1>
-          <p class="hero-description">Follow a tangent. Rehearse a talk. Lovelace turns your voice into a transcript and notes that link back to the recording. Your audio stays on your device.</p>
+          <p class="hero-description">Watch your words appear as you speak. Lovelace transcribes live with TinyASR in your browser. Your audio stays on your device.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="./app/">Open web app <span aria-hidden="true">→</span></a>
             <a class="button button-secondary" href="#get-started">Download desktop</a>
           </div>
         </div>
         <div class="hero-art">
-          <img class="hero-image" src="assets/header_img.jpeg" alt="Quadcast in black and white aesthetic for a moody picture" width="1200" height="800" fetchpriority="high">
+          <img class="hero-image" src="assets/header_img.jpeg" alt="Black and white close-up of a microphone" width="1200" height="800" fetchpriority="high">
           <div class="photo-corner top-left" aria-hidden="true"></div>
           <div class="photo-corner top-right" aria-hidden="true"></div>
           <div class="photo-corner bottom-left" aria-hidden="true"></div>
@@ -59,15 +60,47 @@
         </div>
       </div>
       <div class="shell product-meta">
-        <span>Runs locally on your machine</span>
-        <span>Saves as Markdown</span>
+        <a href="#web">TinyASR language packs</a>
+        <a href="#workflow">Linked Markdown notes</a>
         <a href="#captions">SRT captions on desktop</a>
       </div>
+    </section>
+
+    <section id="web" class="section shell web-guide" aria-labelledby="web-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">LOVELACE WEB · EXPERIMENTAL</p>
+          <h2 id="web-title">Read along as you talk.</h2>
+        </div>
+        <p>TinyASR runs on your CPU using WebAssembly. Try it in Chrome or Edge on desktop, even without WebGPU.</p>
+      </div>
+      <div class="web-start">
+        <div>
+          <h3>Start a live transcript</h3>
+          <p>Open the recorder, keep <strong>Live · TinyASR · Transcript only</strong> selected and choose your spoken language. Select <strong>Download and test</strong>, then start recording and allow microphone access.</p>
+          <p>Keep the tab open. The text may change as you speak. Select <strong>Stop</strong> to save the audio and finish the transcript.</p>
+          <a class="button button-primary" href="./app/">Open web app <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="pack-preview" hidden>
+          <label for="pack-language">Check your first download</label>
+          <select id="pack-language"><!-- language-options --></select>
+          <div role="status" aria-atomic="true">
+            <strong id="pack-size"></strong>
+            <p id="pack-sharing"></p>
+          </div>
+          <p>Preview only. Choose your language in the app to download the files from Hugging Face.</p>
+        </div>
+      </div>
+      <dl class="source-list">
+        <div><dt>Need a summary?</dt><dd>Choose <strong>Live · TinyASR + Qwen 1.5B</strong> for notes linked to the recording. This profile requires WebGPU and about 2 GB for model files. For automatic language detection, choose a Whisper profile.</dd></div>
+        <div><dt>Working offline?</dt><dd>Finish setup online first. The recorder works offline while the app and models stay cached. Sessions live in this browser. Export your work before clearing site data.</dd></div>
+      </dl>
     </section>
 
     <section id="workflow" class="section shell" aria-labelledby="workflow-title">
       <div class="section-heading">
         <div>
+          <p class="eyebrow">DESKTOP · WINDOWS &amp; LINUX</p>
           <h2 id="workflow-title">Find the thread.</h2>
         </div>
         <p>Speak, then stop to let Lovelace transcribe the recording and pull out the ideas. Each summary timestamp takes you back to the flow.</p>
@@ -143,7 +176,8 @@
           <p>Lovelace is built to be audited from source. You can trace how it records audio, calls the local models, and links each note back to the transcript.</p>
         </div>
         <dl class="source-list">
-          <div><dt>Capture</dt><dd><code>src/audio.rs</code> writes microphone input to a local WAV file.</dd></div>
+          <div><dt>Live transcription</dt><dd><code>web/src/tinyasr/live.js</code> streams audio to a local WebAssembly worker. <code>web/src/tinyasr/catalog.js</code> lists the language packs and their checksums.</dd></div>
+          <div><dt>Desktop capture</dt><dd><code>src/audio.rs</code> writes microphone input to a local WAV file.</dd></div>
           <div><dt>Transcription</dt><dd><code>src/pipeline.rs</code> runs Whisper and keeps timestamped segments in JSON. <code>src/transcript.rs</code> joins the speech into Markdown paragraphs without timestamps or segment labels.</dd></div>
           <div><dt>Summarization</dt><dd><code>src/synthesis.rs</code> calls a local llama.cpp server at <code>127.0.0.1</code> and writes notes with source timestamps.</dd></div>
           <div><dt>Captions</dt><dd><code>src/captions.rs</code> extracts an audio track with FFmpeg and writes an SRT from Whisper timestamps. <code>obs/lovelace_captions.py</code> calls the CLI when OBS finishes recording.</dd></div>
@@ -187,7 +221,7 @@ cargo +stable build --locked --release --features desktop --bins</code><button c
     <section id="run-locally" class="section shell setup" aria-labelledby="run-title">
       <div class="section-heading">
         <div>
-          <h2 id="run-title">Make a first recording.</h2>
+          <h2 id="run-title">Set up the desktop app.</h2>
         </div>
         <p>Install the desktop runtime, then choose your engines and models in the app. Connect a microphone and you’re ready to record.</p>
       </div>
@@ -233,7 +267,8 @@ sudo apt-get install libasound2t64 libwebkit2gtk-4.1-0 libxdo3 libayatana-appind
       <div class="section shell">
         <div class="section-heading">
           <div>
-            <h2 id="models-title">Bring your own model.</h2>
+          <p class="eyebrow">DESKTOP MODELS</p>
+          <h2 id="models-title">Bring your own model.</h2>
           </div>
           <p>Choose models that fit your machine. Download them in Settings or browse for your own Whisper and instruction-tuned GGUF files.</p>
         </div>
@@ -294,7 +329,7 @@ sudo apt-get install libasound2t64 libwebkit2gtk-4.1-0 libxdo3 libayatana-appind
           <div>
             <h2 id="download-title">Get Lovelace.</h2>
           </div>
-          <p>In the browser, choose a profile and confirm the model download. Summaries require WebGPU. For SRT captions, the CLI and the OBS script, download the desktop app.</p>
+          <p>Use TinyASR for live transcription in your browser. For SRT captions, the CLI and the OBS Studio script, download the desktop app.</p>
         </div>
         <ul class="download-list">
           <li>
