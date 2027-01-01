@@ -163,9 +163,10 @@ function renderText(name, text) {
   if (node && node.textContent !== text) node.textContent = text;
 }
 
-function showView(view) {
-  if (workspace.dataset.view === view) return;
+function showView(view, sessionId) {
+  window.lovelaceWeb?.navigate?.(view, sessionId);
   closeSessionMenu();
+  if (workspace.dataset.view === view) return;
   workspace.dataset.view = view;
   renderText("view-heading", viewTitles[view]);
   for (const panel of viewPanels) panel.hidden = panel.dataset.panel !== view;
@@ -494,6 +495,9 @@ function renderSessionList(container, entries) {
 
 async function refreshHistory(preferred) {
   sessions = await invoke("history");
+  // Keep an open mobile review in place when another recording finishes.
+  if (workspace.dataset.detail && preferred !== workspace.dataset.detail)
+    preferred = undefined;
   const next =
     sessions.find(({ id }) => id === (preferred ?? selected?.id)) ??
     sessions[0];
@@ -599,9 +603,13 @@ function openSessionMenu(row, point) {
   menuItems[0].focus({ preventScroll: true });
 }
 
-async function performSessionAction(event) {
+function performSessionAction(event) {
   const action = event.target.closest("[data-action]")?.dataset.action;
   const session = sessions.find(({ id }) => id === menuOpener?.dataset.id);
+  return runSessionAction(action, session);
+}
+
+async function runSessionAction(action, session) {
   if (!action || !session) return;
   closeSessionMenu(true);
   showMessage();
@@ -648,6 +656,7 @@ async function confirmSessionDeletion() {
   }
   try {
     await invoke("delete_session", { id: session.id });
+    window.lovelaceWeb?.sessionDeleted?.(session.id);
     await refreshHistory();
     if (document.activeElement === document.body)
       viewHeading?.focus({ preventScroll: true });
@@ -947,7 +956,7 @@ function selectSession(event) {
   const session = sessions.find(({ id }) => id === button.dataset.id);
   if (session) {
     if (session.id !== selected?.id || !opened) void openSession(session);
-    showView("sessions");
+    showView("sessions", session.id);
   }
 }
 for (const list of [history, recent]) {
@@ -1150,6 +1159,12 @@ void window.__TAURI__?.webview
     captionMedia.focus();
   })
   .catch((error) => console.error(error));
+window.lovelaceWeb?.setupNavigation?.({
+  showView,
+  getSession: () => sessions.find(({ id }) => id === selected?.id),
+  runSessionAction,
+  canDelete: () => !isBusy() && !pendingCommand && !mutatingSession,
+});
 void poll();
 void loadSettings();
 void refreshModels();

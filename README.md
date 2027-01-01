@@ -1,11 +1,38 @@
 # Lovelace
 [![Build binaries](https://github.com/matheusdmm/Lovelace/actions/workflows/build.yml/badge.svg)](https://github.com/matheusdmm/Lovelace/actions/workflows/build.yml)
 
-Lovelace is an idea recorder for Windows and Linux that produces transcripts and summaries in Markdown. Each summary note links to the transcript segments that support it. Lovelace also generates timestamped SRT subtitles from video and audio files, including finished OBS Studio recordings. Media processing and inference stay on your machine.
+Lovelace turns spoken ideas into transcripts and optional Markdown summaries. Each note links back to the moment in the recording that inspired it. Audio processing and inference stay on your device.
 
-For the experimental browser recorder, see [Lovelace Web](web/README.md). The [website](website/README.md) serves the recorder under `/app/`. See the [maintenance guide](docs/maintenance.md) for module boundaries and checks by area.
+- **[Web](#lovelace-web-experimental)** — Watch a live transcript appear as you speak in Chrome or Edge on desktop. TinyASR runs on your CPU. Add summaries with WebGPU.
+- **[Windows and Linux](#desktop-features)** — Manage local models, work with Markdown files and generate SRT subtitles from audio, video or finished OBS Studio recordings.
 
-## Features
+## Lovelace Web (experimental)
+
+1. On the Lovelace website, select **Open web app** to open the recorder at `/app/`.
+2. Keep **Live · TinyASR · Transcript only** selected and choose your spoken language. Select **Download and test** to install the model.
+3. Start recording and allow microphone access. Keep the tab open. The live text can change until you select **Stop** and Lovelace finishes the transcript.
+
+TinyASR runs locally through WebAssembly without a GPU. The website lets you preview the first download for each of the [94 language, dialect and script options](web/src/tinyasr/catalog.js) across 37 packs. Portuguese, Spanish and Italian share a single download of about 35 MB. In the recorder, use **Settings → Spoken language** to download another pack or save a default.
+
+For timestamped notes, choose **Live · TinyASR + Qwen 1.5B**. Browser summaries require WebGPU. For automatic language detection, choose a Whisper profile. See the [web guide](web/README.md) for all profiles, hardware requirements and benchmarks.
+
+**Offline use and storage.** Complete setup online first. The browser downloads TinyASR files from Hugging Face and verifies them before caching. Offline recording and transcription work while the app and models remain cached. Sessions stay in this browser’s IndexedDB. Export your work before clearing site data.
+
+### Run the website and recorder locally
+
+From the repository root with Bun 1.4.5 and Node.js 24, run
+
+```sh
+cd web
+bun install --frozen-lockfile
+cd ..
+bun website/build.js
+bun web/serve.js --site
+```
+
+Open the [landing page](http://127.0.0.1:4175/) or go directly to the [recorder](http://127.0.0.1:4175/app/). See the [website guide](website/README.md) for HTTPS deployment, Docker and browser tests.
+
+## Desktop features
 
 - Record from the system default microphone or choose an audio input, with a live input-level chart and recording timer.
 - Generate full-text transcripts and summary notes with timestamp links for reviewing the original audio.
@@ -13,11 +40,11 @@ For the experimental browser recorder, see [Lovelace Web](web/README.md). The [w
 - Browse sessions, keep favorites at the top, open the original Markdown files and resume or restart processing.
 - Generate SRT captions from audio and video files through the desktop app, CLI or OBS Studio script.
 
-## Binaries
+### Binaries
 
 The Windows desktop app requires Microsoft Edge WebView2 Runtime. On Linux, the binaries use ALSA and the desktop app also requires WebKitGTK 4.1. Extract the archive and open the desktop app, then configure engines and models under **Settings → Models and engines**. For CLI use, install the engines and models at the paths below or pass custom paths.
 
-## Requirements
+### Requirements
 
 - On Windows, build with Rust 1.90 or later, the `stable-x86_64-pc-windows-gnu` toolchain and x64 MinGW-w64 (`gcc.exe` on `PATH`).
 - On Linux, use the native `stable` toolchain and install the build dependencies listed in the workflow.
@@ -34,7 +61,7 @@ This setup uses Whisper on the CPU and llama.cpp with Vulkan. In the CLI, use `-
 
 On Linux, install the native executables at `engines/whisper/Release/whisper-cli` and `engines/llama/llama-server`. Use the same model paths.
 
-## Bring your own model
+### Bring your own model
 
 Lovelace uses a multilingual Whisper `.bin` for transcription and captions, and an instruction-tuned GGUF for summarization. In the desktop app, use **Settings → Models and engines → Browse…** to select models or engine executables from another folder. Selections are saved immediately and apply to recordings, retries, restarts and captions. Without a saved selection, the desktop app uses the default paths above. The CLI accepts custom model paths on `record` and `process`. Use `--whisper-model` to select a custom model for `captions`.
 
@@ -142,7 +169,11 @@ node tests/ui-job.cjs
 node tests/ui-models.cjs
 ```
 
+See the [maintenance guide](docs/maintenance.md) for module boundaries and checks by area.
+
 ## Pipeline and storage
+
+The desktop app and CLI share the following pipeline and session layout. For browser storage, see [Lovelace Web](#lovelace-web-experimental).
 
 - CPAL captures audio at the input sample rate and Hound writes a 16-bit mono WAV file. [audio.rs](src/audio.rs)
 - Whisper returns timestamped segments that Lovelace joins into full-text Markdown paragraphs. Timestamps and synthesis appear in the summary. Reprocessing reuses `whisper.json` and any existing transcript Markdown, then regenerates the summary. [pipeline.rs](src/pipeline.rs), [transcript.rs](src/transcript.rs)

@@ -2,7 +2,7 @@ import { join } from "node:path";
 const site = process.argv.includes("--site");
 const root = site ? join(import.meta.dir, "../website/dist") : join(import.meta.dir, "dist");
 const server = Bun.serve({
-  hostname: "127.0.0.1",
+  hostname: process.env.LOVELACE_HOST || "127.0.0.1",
   port: Number(process.env.PORT ?? (site ? 4175 : 4173)),
   async fetch(request) {
     const path = new URL(request.url).pathname;

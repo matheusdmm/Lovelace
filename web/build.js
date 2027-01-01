@@ -7,6 +7,21 @@ await cp("src", "dist", { recursive: true });
 const html = await readFile("dist/index.html", "utf8");
 if (!html.includes("./app.js")) throw Error("Missing shared UI entry");
 const webHtml = new HTMLRewriter()
+  .on("head", {
+    element(head) {
+      head.append('<link rel="stylesheet" href="./mobile.css">', {
+        html: true,
+      });
+    },
+  })
+  .on('meta[name="viewport"]', {
+    element(meta) {
+      meta.setAttribute(
+        "content",
+        "width=device-width, initial-scale=1, viewport-fit=cover",
+      );
+    },
+  })
   .on(".sidebar .brand", {
     element(brand) {
       brand.tagName = "a";

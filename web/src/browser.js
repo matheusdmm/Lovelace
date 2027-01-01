@@ -4,6 +4,7 @@ import { documents } from "./core.js";
 import { processSession, transcriptionEngine } from "./pipeline.js";
 import { probeGPU } from "./gpu.js";
 import { beginLive } from "./tinyasr/live.js";
+import { setupNavigation } from "./mobile.js";
 import {
   languageMenu,
   languageName,
@@ -82,6 +83,8 @@ function approved() {
 }
 function controls() {
   const locked = testing || busy();
+  const ready = approved();
+  panel.toggleAttribute("data-ready", ready && !testing);
   menu.render();
   menu.button.disabled = locked;
   menu.cancel.hidden = !installingPack;
@@ -91,10 +94,10 @@ function controls() {
   $("install").disabled =
     locked || (isTiny() && $("language").value === "auto");
   $("cancel").hidden = !current || !testing;
-  $("benchmark").disabled = locked || !approved();
-  $("install").textContent = approved() ? "Check models" : "Download and test";
-  toolbar.hidden = (!approved() && !isTiny()) || testing;
-  $("record").parentElement.hidden = !approved() && !busy();
+  $("benchmark").disabled = locked || !ready;
+  $("install").textContent = ready ? "Check models" : "Download and test";
+  toolbar.hidden = (!ready && !isTiny()) || testing;
+  $("record").parentElement.hidden = !ready && !busy();
 }
 function describe() {
   $("privacy").textContent =
@@ -421,8 +424,9 @@ async function invoke(name, args = {}) {
   }
 }
 window.lovelaceWeb = {
+  setupNavigation,
   languageChanged() {
-    if (!busy() && !testing) describe();
+    $("language").dispatchEvent(new Event("change"));
   },
   invoke,
   convertFileSrc(blob) {
