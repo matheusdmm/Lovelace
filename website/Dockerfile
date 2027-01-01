@@ -1,7 +1,15 @@
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM oven/bun:1.4.5 AS build
+WORKDIR /app/web
+COPY web/package.json web/bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
+COPY web/*.js ./
+COPY web/tinyasr/ ./tinyasr/
+COPY ui/ /app/ui/
+COPY website/ /app/website/
+RUN bun ../website/build.js
 
-COPY index.html styles.css app.js repository.js theme.js /usr/share/nginx/html/
-COPY assets/ /usr/share/nginx/html/assets/
+FROM nginxinc/nginx-unprivileged:stable-alpine
+COPY --from=build /app/website/dist/ /usr/share/nginx/html/
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s \

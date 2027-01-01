@@ -71,6 +71,8 @@ h1:focus, h2:focus, h3[tabindex="-1"]:focus { outline: none; }
   font-weight: 700;
   letter-spacing: -.025em;
 }
+a.brand { color: inherit; text-decoration: none; align-self: flex-start; }
+a.brand:hover { color: var(--accent); }
 .brand-mark { flex: none; }
 .navigation { display: grid; gap: 3px; }
 .nav-item {

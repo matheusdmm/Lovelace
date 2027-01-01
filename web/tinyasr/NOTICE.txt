@@ -1,0 +1,9 @@
+TinyASR by dkaraush and contributors
+https://github.com/dkaraush/tinyasr/tree/388ffb2eb7d3ba39d9c6b39272f2d6a47b1dc454
+Unmodified web/tinyasr.wasm, SHA-256 feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7
+Runtime and TinyASR models licensed under Apache 2.0 (see LICENSE).
+Models from https://huggingface.co/TelegramMessenger/TinyASR
+Training data includes YODAS v3 by ESPnet (CC BY 3.0).
+https://huggingface.co/datasets/espnet/yodas3
+Silero VAD by Silero Team, MIT (see SILERO-LICENSE).
+https://github.com/snakers4/silero-vad

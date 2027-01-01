@@ -1,0 +1,35 @@
+#live-transcript {
+  margin: 18px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  border-radius: 9px;
+}
+#live-transcript h3 {
+  color: var(--accent);
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+#live-transcript div {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  max-height: 12em;
+  overflow-y: auto;
+}
+#live-transcript span:last-child {
+  color: var(--muted);
+}
+.setting-row #setting-language {
+  width: 245px;
+}
+.language-pack {
+  padding-bottom: 12px;
+}
+.language-pack .model-actions:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#live-transcript div,
+#document p {
+  unicode-bidi: plaintext;
+}

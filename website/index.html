@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Lovelace turns recordings into full-text transcripts, linked Markdown notes, and SRT captions. Choose your microphone, download models in the app, and process locally on Windows and Linux.">
+  <meta name="description" content="Record and transcribe locally in your browser with Lovelace. Get linked Markdown notes with WebGPU, or download the Windows or Linux app for SRT captions and OBS.">
   <meta name="theme-color" content="#f8f6f0">
   <script src="theme.js"></script>
   <title>Lovelace - Your voice outside your head.</title>
@@ -42,10 +42,10 @@
       <div class="shell hero-inner">
         <div class="hero-copy">
           <h1 id="hero-title">Think out<br><em>loud.</em></h1>
-          <p class="hero-description">Follow a tangent. Rehearse a talk. Record a video. Lovelace turns your voice into linked notes and gives your recordings captions you can publish.</p>
+          <p class="hero-description">Follow a tangent. Rehearse a talk. Lovelace turns your voice into a transcript and notes that link back to the recording. Your audio stays on your device.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#get-started">Get started</a>
-            <a class="button button-secondary" href="#workflow">See how it works</a>
+            <a class="button button-primary" href="./app/">Open web app <span aria-hidden="true">→</span></a>
+            <a class="button button-secondary" href="#get-started">Download desktop</a>
           </div>
         </div>
         <div class="hero-art">
@@ -61,7 +61,7 @@
       <div class="shell product-meta">
         <span>Runs locally on your machine</span>
         <span>Saves as Markdown</span>
-        <a href="#captions">Exports SRT captions</a>
+        <a href="#captions">SRT captions on desktop</a>
       </div>
     </section>
 
@@ -294,9 +294,13 @@ sudo apt-get install libasound2t64 libwebkit2gtk-4.1-0 libxdo3 libayatana-appind
           <div>
             <h2 id="download-title">Get Lovelace.</h2>
           </div>
-          <p>Each x64 archive contains the desktop app, CLI, and OBS caption script. Extract it, open the app and download your engines and models in Settings.</p>
+          <p>In the browser, choose a profile and confirm the model download. Summaries require WebGPU. For SRT captions, the CLI and the OBS script, download the desktop app.</p>
         </div>
         <ul class="download-list">
+          <li>
+            <div><strong>Web app</strong><span>Experimental · Chrome or Edge on desktop</span></div>
+            <a class="button button-secondary" href="./app/">Open web app <span aria-hidden="true">→</span></a>
+          </li>
           <li>
             <div><strong>Windows x64</strong><code>lovelace-windows-x64.zip</code></div>
             <span data-link-placeholder="windows">Download coming soon</span>

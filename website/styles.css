@@ -592,12 +592,14 @@ img {
   font-size: clamp(1.25rem, 2.5vw, 1.75rem);
 }
 .download-list code,
+.download-list div > span,
 .download-list li > span,
 .source-status {
   color: var(--muted);
   font: 400 0.76rem/1.5 var(--mono);
 }
 .download-list code,
+.download-list div > span,
 .download-list li > span {
   color: #ffe4dc;
 }

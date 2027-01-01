@@ -1,0 +1,16 @@
+**
+!ui/
+!ui/**
+!web/
+!web/*.js
+!web/tinyasr/
+!web/tinyasr/**
+!web/bun.lock
+!web/package.json
+!website/
+!website/*.js
+!website/index.html
+!website/styles.css
+!website/assets/
+!website/assets/**
+website/dist/

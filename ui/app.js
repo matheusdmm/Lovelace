@@ -1,7 +1,10 @@
-const { invoke, convertFileSrc } = window.__TAURI__.core;
+const { invoke, convertFileSrc } = window.lovelaceWeb ?? window.__TAURI__.core;
 const byId = (id) => document.getElementById(id);
 const textNodes = new Map(
-  Array.from(document.querySelectorAll("[data-text]"), (node) => [node.dataset.text, node]),
+  Array.from(document.querySelectorAll("[data-text]"), (node) => [
+    node.dataset.text,
+    node,
+  ]),
 );
 
 const workspace = document.querySelector(".workspace");
@@ -68,14 +71,31 @@ let modelRefreshTimer;
 let modelRefreshGeneration = 0;
 let pendingModelDeletion;
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long" });
-const sessionDateFormat = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric" });
-const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit" });
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "long",
+});
+const sessionDateFormat = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const timeFormat = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
 const logTimeFormat = new Intl.DateTimeFormat("en-US", {
-  hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
 });
 const titleFormat = new Intl.DateTimeFormat("en-US", {
-  day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
 });
 
 const phases = {
@@ -113,7 +133,13 @@ const phaseProgress = {
   synthesizing: 90,
   done: 100,
 };
-const viewTitles = { record: "Recorder", sessions: "Sessions", captions: "Captions", log: "Transcription log", settings: "Settings" };
+const viewTitles = {
+  record: "Recorder",
+  sessions: "Sessions",
+  captions: "Captions",
+  log: "Transcription log",
+  settings: "Settings",
+};
 
 let sessions = [];
 let selected = null;
@@ -167,8 +193,14 @@ const modelKinds = {
   whisper_engine: "whisper.cpp · engine",
   llama_engine: "llama.cpp · engine",
 };
-const downloadBusy = () => ["downloading", "installing", "cancelling"].includes(modelSnapshot?.download.stage);
-const formatBytes = (bytes) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(2)} GB` : `${(bytes / 1e6).toFixed(1)} MB`;
+const downloadBusy = () =>
+  ["downloading", "installing", "cancelling"].includes(
+    modelSnapshot?.download.stage,
+  );
+const formatBytes = (bytes) =>
+  bytes >= 1e9
+    ? `${(bytes / 1e9).toFixed(2)} GB`
+    : `${(bytes / 1e6).toFixed(1)} MB`;
 const assetBytes = (asset) => asset.download_size ?? asset.size;
 
 function setupModelControls() {
@@ -201,62 +233,113 @@ function setupModelControls() {
       return button;
     };
     const install = makeButton("Download & use", () => {
-      const asset = modelSnapshot?.catalog.find((asset) => asset.id === select.value);
+      const asset = modelSnapshot?.catalog.find(
+        (asset) => asset.id === select.value,
+      );
       if (!asset || install.disabled) return;
-      void modelAction(asset.path ? "use_model_path" : "download_model", asset.path ? { kind, path: asset.path } : { id: asset.id });
+      void modelAction(
+        asset.path ? "use_model_path" : "download_model",
+        asset.path ? { kind, path: asset.path } : { id: asset.id },
+      );
     });
     const browse = makeButton("Browse…", () => void browseModel(kind));
     const remove = makeButton("Delete download…", () => {
-      const asset = modelSnapshot?.catalog.find((asset) => asset.id === select.value);
+      const asset = modelSnapshot?.catalog.find(
+        (asset) => asset.id === select.value,
+      );
       if (!asset?.path || remove.disabled) return;
       pendingModelDeletion = asset.id;
-      byId("delete-model-description").textContent = `Delete ${asset.label} (${formatBytes(assetBytes(asset))} download) from Lovelace storage? If selected, its selection will return to the default path. You can download it again later.`;
+      byId("delete-model-description").textContent =
+        `Delete ${asset.label} (${formatBytes(assetBytes(asset))} download) from Lovelace storage? If selected, its selection will return to the default path. You can download it again later.`;
       deleteModelDialog.returnValue = "";
       deleteModelDialog.showModal();
     });
-    const reset = makeButton("Use default path", () => void modelAction("use_model_path", { kind, path: null }));
+    const reset = makeButton(
+      "Use default path",
+      () => void modelAction("use_model_path", { kind, path: null }),
+    );
     group.append(label, select, requirements, meta, path, actions);
     modelControls.append(group);
-    modelGroups.set(kind, { select, requirements, meta, path, install, browse, remove, reset, signature: "" });
+    modelGroups.set(kind, {
+      select,
+      requirements,
+      meta,
+      path,
+      install,
+      browse,
+      remove,
+      reset,
+      signature: "",
+    });
     select.addEventListener("change", renderModels);
   }
 }
 
 function renderModels() {
   if (!modelSnapshot) return;
-  byId("model-setup-hint").hidden = modelSnapshot.active.every((active) => active.exists);
+  byId("model-setup-hint").hidden = modelSnapshot.active.every(
+    (active) => active.exists,
+  );
   const busy = modelActionPending || downloadBusy() || modelSnapshot.job_busy;
   for (const [kind, controls] of modelGroups) {
     const assets = modelSnapshot.catalog.filter((asset) => asset.kind === kind);
     const active = modelSnapshot.active.find((active) => active.kind === kind);
-    const signature = JSON.stringify(assets.map((asset) => [asset.id, asset.path]));
+    const signature = JSON.stringify(
+      assets.map((asset) => [asset.id, asset.path]),
+    );
     if (signature !== controls.signature) {
       const chosen = controls.select.value;
-      controls.select.replaceChildren(...assets.map((asset) => new Option(`${asset.label} · ${formatBytes(assetBytes(asset))}${asset.path ? " · installed" : ""}`, asset.id)));
-      const selected = assets.find((asset) => asset.id === chosen) || assets.find((asset) => asset.path === active?.path)
-        || assets.find((asset) => ["whisper-small", "qwen-3b"].includes(asset.id)) || assets[0];
+      controls.select.replaceChildren(
+        ...assets.map(
+          (asset) =>
+            new Option(
+              `${asset.label} · ${formatBytes(assetBytes(asset))}${asset.path ? " · installed" : ""}`,
+              asset.id,
+            ),
+        ),
+      );
+      const selected =
+        assets.find((asset) => asset.id === chosen) ||
+        assets.find((asset) => asset.path === active?.path) ||
+        assets.find((asset) =>
+          ["whisper-small", "qwen-3b"].includes(asset.id),
+        ) ||
+        assets[0];
       controls.select.value = selected?.id || "";
       controls.signature = signature;
     }
     const asset = assets.find((asset) => asset.id === controls.select.value);
     const inUse = asset?.path && asset.path === active?.path;
     controls.path.textContent = `Selected${active?.exists ? "" : " · missing"}: ${active?.path || "No file selected"}`;
-    controls.requirements.textContent = asset?.notes || (kind === "llama_engine" ? "Choose a backend for your graphics hardware, or CPU to run without a GPU." : "");
+    controls.requirements.textContent =
+      asset?.notes ||
+      (kind === "llama_engine"
+        ? "Choose a backend for your graphics hardware, or CPU to run without a GPU."
+        : "");
     controls.requirements.hidden = !controls.requirements.textContent;
-    controls.meta.textContent = asset ? `${asset.license} · ${asset.source}` : "No bundled download for this system and architecture. Browse to use a local engine.";
-    controls.install.textContent = inUse ? "Selected" : asset?.path ? "Use model / engine" : "Download & use";
+    controls.meta.textContent = asset
+      ? `${asset.license} · ${asset.source}`
+      : "No bundled download for this system and architecture. Browse to use a local engine.";
+    controls.install.textContent = inUse
+      ? "Selected"
+      : asset?.path
+        ? "Use model / engine"
+        : "Download & use";
     controls.install.disabled = busy || !asset || Boolean(inUse);
     controls.select.disabled = busy || !assets.length;
     controls.browse.disabled = busy;
     controls.reset.disabled = busy;
     controls.remove.disabled = busy || !asset?.path;
   }
-  byId("models-directory").textContent = `Download folder: ${modelSnapshot.directory}`;
+  byId("models-directory").textContent =
+    `Download folder: ${modelSnapshot.directory}`;
   const transfer = modelSnapshot.download;
   const hasTransfer = Boolean(transfer.id);
   byId("model-transfer").hidden = !hasTransfer;
   const asset = modelSnapshot.catalog.find((asset) => asset.id === transfer.id);
-  const percent = transfer.total ? Math.min(100, Math.floor(transfer.received / transfer.total * 100)) : 0;
+  const percent = transfer.total
+    ? Math.min(100, Math.floor((transfer.received / transfer.total) * 100))
+    : 0;
   const transferText = {
     downloading: `${asset?.label || "Downloading"}: ${percent}% · ${formatBytes(transfer.received)} / ${formatBytes(transfer.total)}`,
     installing: "Download verified. Installing…",
@@ -265,14 +348,17 @@ function renderModels() {
     cancelled: "Download cancelled. Temporary files removed.",
     failed: transfer.error || "Download failed. Please retry.",
   };
-  byId("model-transfer-status").textContent = transferText[transfer.stage] || "";
+  byId("model-transfer-status").textContent =
+    transferText[transfer.stage] || "";
   byId("model-transfer-progress").value = percent;
   byId("model-transfer-progress").hidden = !downloadBusy();
   byId("cancel-model-download").hidden = !downloadBusy();
-  byId("cancel-model-download").disabled = modelActionPending || transfer.stage === "cancelling";
+  byId("cancel-model-download").disabled =
+    modelActionPending || transfer.stage === "cancelling";
 }
 
 async function refreshModels() {
+  if (window.lovelaceWeb) return;
   clearTimeout(modelRefreshTimer);
   const generation = ++modelRefreshGeneration;
   try {
@@ -281,9 +367,14 @@ async function refreshModels() {
     modelSnapshot = snapshot;
     renderModels();
   } catch (error) {
-    if (generation === modelRefreshGeneration) modelsStatus.textContent = `Could not load models. ${error}`;
+    if (generation === modelRefreshGeneration)
+      modelsStatus.textContent = `Could not load models. ${error}`;
   } finally {
-    if (generation === modelRefreshGeneration && (workspace.dataset.view === "settings" || downloadBusy())) modelRefreshTimer = setTimeout(refreshModels, 750);
+    if (
+      generation === modelRefreshGeneration &&
+      (workspace.dataset.view === "settings" || downloadBusy())
+    )
+      modelRefreshTimer = setTimeout(refreshModels, 750);
   }
 }
 
@@ -294,8 +385,14 @@ async function modelAction(command, args) {
   renderModels();
   try {
     await invoke(command, args);
-    modelsStatus.textContent = command === "download_model" ? "Download started. You can cancel it below."
-      : command === "delete_model" ? "Download deleted." : command === "cancel_model_download" ? "Cancelling…" : "Selection saved.";
+    modelsStatus.textContent =
+      command === "download_model"
+        ? "Download started. You can cancel it below."
+        : command === "delete_model"
+          ? "Download deleted."
+          : command === "cancel_model_download"
+            ? "Cancelling…"
+            : "Selection saved.";
   } catch (error) {
     modelsStatus.textContent = String(error);
   } finally {
@@ -309,9 +406,14 @@ async function browseModel(kind) {
   modelActionPending = true;
   renderModels();
   let path;
-  try { path = await invoke("pick_model_file", { kind }); }
-  catch (error) { modelsStatus.textContent = String(error); }
-  finally { modelActionPending = false; renderModels(); }
+  try {
+    path = await invoke("pick_model_file", { kind });
+  } catch (error) {
+    modelsStatus.textContent = String(error);
+  } finally {
+    modelActionPending = false;
+    renderModels();
+  }
   if (path) await modelAction("use_model_path", { kind, path });
 }
 
@@ -321,7 +423,8 @@ function updateActiveJob(view) {
     activeJob.dataset.viewTarget = view;
     activeJob.textContent = phases[phase];
   }
-  activeJob.hidden = !isBusy() || workspace.dataset.view === activeJob.dataset.viewTarget;
+  activeJob.hidden =
+    !isBusy() || workspace.dataset.view === activeJob.dataset.viewTarget;
 }
 
 function showMessage(text = "") {
@@ -331,8 +434,10 @@ function showMessage(text = "") {
 
 function renderRecordingControls() {
   const locked = pendingCommand || isBusy();
-  record.disabled = pendingCommand
-    || (phase !== "recording" && (locked || loadingAudioInputs || !audioInput.value));
+  record.disabled =
+    pendingCommand ||
+    (phase !== "recording" &&
+      (locked || loadingAudioInputs || !audioInput.value));
   language.disabled = locked;
   audioInput.disabled = refreshInputs.disabled = locked || loadingAudioInputs;
 }
@@ -353,7 +458,8 @@ function appendProcessingLog(message, tone = "") {
   text.textContent = message;
   item.append(timestamp, text);
   processingLog.append(item);
-  while (processingLog.children.length > 10) processingLog.firstElementChild.remove();
+  while (processingLog.children.length > 10)
+    processingLog.firstElementChild.remove();
   processingLog.scrollTop = processingLog.scrollHeight;
 }
 
@@ -361,11 +467,18 @@ function clearProcessingLog() {
   processingLog.replaceChildren();
 }
 
-function renderProcessingStatus(state, changed, previousPhase, beginsAttempt = false) {
+function renderProcessingStatus(
+  state,
+  changed,
+  previousPhase,
+  beginsAttempt = false,
+) {
   const nextPhase = state.phase;
-  const beginsJob = beginsAttempt || changed
-    && ["idle", "done", "failed"].includes(previousPhase)
-    && ["starting", "preparing", "extracting"].includes(nextPhase);
+  const beginsJob =
+    beginsAttempt ||
+    (changed &&
+      ["idle", "done", "failed"].includes(previousPhase) &&
+      ["starting", "preparing", "extracting"].includes(nextPhase));
   if (beginsJob) {
     clearProcessingLog();
     processingProgressValue = 0;
@@ -373,8 +486,11 @@ function renderProcessingStatus(state, changed, previousPhase, beginsAttempt = f
   }
   if (nextPhase !== "idle") byId("log-navigation").hidden = false;
   if (nextPhase !== "idle" && !jobStartedAt) jobStartedAt = performance.now();
-  byId("processing-session").textContent = state.session || (state.captions ? "Caption job" : "New recording");
-  if (jobStartedAt) byId("job-elapsed").textContent = `Elapsed ${clock((performance.now() - jobStartedAt) / 1000)}`;
+  byId("processing-session").textContent =
+    state.session || (state.captions ? "Caption job" : "New recording");
+  if (jobStartedAt)
+    byId("job-elapsed").textContent =
+      `Elapsed ${clock((performance.now() - jobStartedAt) / 1000)}`;
   logResume.hidden = !state.session || state.captions || nextPhase !== "failed";
   logResume.disabled = pendingCommand || isBusy();
   logRestart.hidden = !state.session || state.captions;
@@ -387,7 +503,9 @@ function renderProcessingStatus(state, changed, previousPhase, beginsAttempt = f
 
   processingStatus.dataset.phase = nextPhase;
   processingState.textContent = phases[nextPhase];
-  processingDetail.textContent = state.restarting ? "Stopping the engine before restarting transcription…" : state.error || phaseDetails[nextPhase];
+  processingDetail.textContent = state.restarting
+    ? "Stopping the engine before restarting transcription…"
+    : state.error || phaseDetails[nextPhase];
   processingPercent.textContent = `${processingProgressValue}%`;
   processingProgress.setAttribute("aria-valuenow", processingProgressValue);
   processingProgress.setAttribute("aria-valuetext", phases[nextPhase]);
@@ -433,10 +551,12 @@ async function refreshAudioInputs(captureError = "") {
 
 function applyPreferences(next) {
   document.documentElement.dataset.appearance = next.appearance;
-  if (next.backdrop === "solid") delete document.documentElement.dataset.backdrop;
+  if (next.backdrop === "solid")
+    delete document.documentElement.dataset.backdrop;
   else document.documentElement.dataset.backdrop = next.backdrop;
   if (preferences?.spoken_language !== next.spoken_language) {
     language.value = next.spoken_language;
+    window.lovelaceWeb?.languageChanged();
     captionLanguage.value = next.spoken_language;
   }
   preferences = next;
@@ -457,7 +577,10 @@ async function loadSettings() {
     }
     backdropSetting.disabled = result.backdrops.length === 1;
     if (backdropSetting.disabled) {
-      renderText("backdrop-hint", "Window effects are unavailable on this system.");
+      renderText(
+        "backdrop-hint",
+        "Window effects are unavailable on this system.",
+      );
     }
     appearanceSetting.value = result.preferences.appearance;
     backdropSetting.value = result.preferences.backdrop;
@@ -498,7 +621,8 @@ async function pickCaptionMedia() {
     const path = await invoke("pick_caption_media");
     if (path !== null) {
       captionMedia.value = path;
-      if (workspace.dataset.view === "captions") captionMedia.focus({ preventScroll: true });
+      if (workspace.dataset.view === "captions")
+        captionMedia.focus({ preventScroll: true });
     }
   } catch (error) {
     showMessage(String(error));
@@ -525,7 +649,9 @@ function sessionStatus(session) {
 
 function renderSessionList(container, entries) {
   const isRecent = container === recent;
-  const focused = container.contains(document.activeElement) ? document.activeElement : null;
+  const focused = container.contains(document.activeElement)
+    ? document.activeElement
+    : null;
   const items = document.createDocumentFragment();
   let focusedButton;
   for (const session of entries) {
@@ -537,7 +663,8 @@ function renderSessionList(container, entries) {
     button.type = "button";
     button.className = "session";
     button.dataset.id = session.id;
-    if (!isRecent && session.id === selected?.id) button.setAttribute("aria-current", "true");
+    if (!isRecent && session.id === selected?.id)
+      button.setAttribute("aria-current", "true");
     if (isRecent) {
       const icon = document.createElement("span");
       icon.className = "icon icon-library";
@@ -557,7 +684,9 @@ function renderSessionList(container, entries) {
       name.append(star);
     }
     const detail = document.createElement("small");
-    detail.textContent = isRecent ? timeFormat.format(date) : `${timeFormat.format(date)} · ${sessionStatus(session)}`;
+    detail.textContent = isRecent
+      ? timeFormat.format(date)
+      : `${timeFormat.format(date)} · ${sessionStatus(session)}`;
     info.append(name, detail);
     button.append(info);
     if (isRecent) {
@@ -570,13 +699,18 @@ function renderSessionList(container, entries) {
     actions.type = "button";
     actions.className = "session-actions";
     actions.dataset.id = session.id;
-    actions.setAttribute("aria-label", `Actions for ${titleFormat.format(date)}`);
+    actions.setAttribute(
+      "aria-label",
+      `Actions for ${titleFormat.format(date)}`,
+    );
     actions.setAttribute("aria-haspopup", "menu");
     actions.setAttribute("aria-controls", "session-menu");
     actions.setAttribute("aria-expanded", "false");
     actions.textContent = "…";
     if (session.id === focused?.dataset.id) {
-      focusedButton = focused.classList.contains("session-actions") ? actions : button;
+      focusedButton = focused.classList.contains("session-actions")
+        ? actions
+        : button;
     }
     row.append(button, actions);
     items.append(row);
@@ -593,13 +727,18 @@ function renderSessionList(container, entries) {
 
 async function refreshHistory(preferred) {
   sessions = await invoke("history");
-  const next = sessions.find(({ id }) => id === (preferred ?? selected?.id)) ?? sessions[0];
+  const next =
+    sessions.find(({ id }) => id === (preferred ?? selected?.id)) ??
+    sessions[0];
   closeSessionMenu(true);
-  const ordered = [...sessions].sort((left, right) => Number(right.favorite) - Number(left.favorite));
+  const ordered = [...sessions].sort(
+    (left, right) => Number(right.favorite) - Number(left.favorite),
+  );
   renderSessionList(history, ordered);
   renderSessionList(recent, sessions.slice(0, 3));
   renderText("session-count", sessions.length ? String(sessions.length) : "");
-  if (next && (!opened || preferred || next.id !== selected?.id)) await openSession(next);
+  if (next && (!opened || preferred || next.id !== selected?.id))
+    await openSession(next);
   else if (next) renderText("session-state", sessionStatus(next));
   else if (selected) {
     ++request;
@@ -623,7 +762,8 @@ async function openSession(session) {
   selected = session;
   opened = null;
   for (const button of history.querySelectorAll(".session")) {
-    if (button.dataset.id === session.id) button.setAttribute("aria-current", "true");
+    if (button.dataset.id === session.id)
+      button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
   }
   unloadAudio();
@@ -662,17 +802,31 @@ function openSessionMenu(row, point) {
   menuOpener.setAttribute("aria-expanded", "true");
   for (const item of menuItems) {
     switch (item.dataset.action) {
-      case "favorite": item.textContent = session.favorite ? "Remove from favorites" : "Add to favorites"; break;
-      case "summary": item.disabled = !session.has_summary; break;
-      case "transcript": item.disabled = !session.has_transcript; break;
-      case "delete": item.disabled = isBusy() || pendingCommand; break;
+      case "favorite":
+        item.textContent = session.favorite
+          ? "Remove from favorites"
+          : "Add to favorites";
+        break;
+      case "summary":
+        item.disabled = !session.has_summary;
+        break;
+      case "transcript":
+        item.disabled = !session.has_transcript;
+        break;
+      case "delete":
+        item.disabled = isBusy() || pendingCommand;
+        break;
     }
   }
   sessionMenu.hidden = false;
   const anchor = menuOpener.getBoundingClientRect();
   const { offsetWidth: width, offsetHeight: height } = sessionMenu;
   const x = point?.x ?? anchor.right - width;
-  const y = point?.y ?? (anchor.bottom + height > window.innerHeight ? anchor.top - height : anchor.bottom);
+  const y =
+    point?.y ??
+    (anchor.bottom + height > window.innerHeight
+      ? anchor.top - height
+      : anchor.bottom);
   sessionMenu.style.left = `${Math.max(6, Math.min(x, window.innerWidth - width - 6))}px`;
   sessionMenu.style.top = `${Math.max(6, Math.min(y, window.innerHeight - height - 6))}px`;
   menuItems[0].focus({ preventScroll: true });
@@ -687,7 +841,8 @@ async function performSessionAction(event) {
   if (action === "delete") {
     pendingDeletion = session;
     const date = titleFormat.format(new Date(session.timestamp));
-    byId("delete-description").textContent = `The recording from ${date} and all its files will be deleted permanently.`;
+    byId("delete-description").textContent =
+      `The recording from ${date} and all its files will be deleted permanently.`;
     deleteDialog.returnValue = "";
     deleteDialog.showModal();
     return;
@@ -695,7 +850,10 @@ async function performSessionAction(event) {
   try {
     if (action === "favorite") {
       mutatingSession = true;
-      await invoke("set_favorite", { id: session.id, favorite: !session.favorite });
+      await invoke("set_favorite", {
+        id: session.id,
+        favorite: !session.favorite,
+      });
       await refreshHistory();
     } else {
       await invoke("open_session_source", { id: session.id, source: action });
@@ -724,7 +882,8 @@ async function confirmSessionDeletion() {
   try {
     await invoke("delete_session", { id: session.id });
     await refreshHistory();
-    if (document.activeElement === document.body) viewHeading?.focus({ preventScroll: true });
+    if (document.activeElement === document.body)
+      viewHeading?.focus({ preventScroll: true });
     showMessage("Session deleted.");
   } catch (error) {
     await refreshHistory().catch(() => {});
@@ -740,7 +899,10 @@ function showDocument(kind) {
   copy.textContent = "Copy Markdown";
   copy.disabled = !opened?.[kind];
   for (const button of buttons) {
-    button.setAttribute("aria-pressed", String(button.dataset.document === kind));
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.document === kind),
+    );
     button.disabled = !opened;
   }
   retry.hidden = !opened || Boolean(opened.summary);
@@ -799,21 +961,29 @@ function jumpToExcerpt(event) {
   const link = event.target.closest("a");
   if (!link) return;
   event.preventDefault();
-  const target = /^transcricao\.md#(?:segment|trecho)-(\d+)$/.exec(link.getAttribute("href"));
+  const target = /^transcricao\.md#(?:segment|trecho)-(\d+)$/.exec(
+    link.getAttribute("href"),
+  );
   if (!target || !opened?.transcript) return;
-  const time = /^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$/.exec(link.textContent.trim());
+  const time = /^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$/.exec(
+    link.textContent.trim(),
+  );
   showDocument("transcript");
-  const paragraph = opened.transcript.segment_paragraphs?.[Number(target[1]) - 1];
-  const heading = document.getElementById(paragraph === undefined
-    ? `segment-${target[1]}`
-    : `transcript-paragraph-${paragraph}`);
+  const paragraph =
+    opened.transcript.segment_paragraphs?.[Number(target[1]) - 1];
+  const heading = document.getElementById(
+    paragraph === undefined
+      ? `segment-${target[1]}`
+      : `transcript-paragraph-${paragraph}`,
+  );
   if (heading) {
     heading.classList.add("highlight");
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: "start" });
   }
-  if (time) seekAudio(Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3]));
+  if (time)
+    seekAudio(Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3]));
 }
 
 async function copyMarkdown() {
@@ -838,7 +1008,9 @@ async function copyMarkdown() {
   if (opened?.[currentDocument] === data) {
     copy.textContent = "Copied";
     clearTimeout(copyTimeout);
-    copyTimeout = setTimeout(() => { copy.textContent = "Copy Markdown"; }, 1600);
+    copyTimeout = setTimeout(() => {
+      copy.textContent = "Copy Markdown";
+    }, 1600);
   }
 }
 
@@ -862,29 +1034,41 @@ function renderSignal(recording, sample) {
   }
   signalContext.fillRect(0, height / 2, width, 1);
   signalContext.fillStyle = style.getPropertyValue("--wave").trim();
-  signalContext.globalAlpha = recording ? 1 : .52;
+  signalContext.globalAlpha = recording ? 1 : 0.52;
   for (const [index, value] of signalSamples.entries()) {
-    const bar = Math.max(4, Math.sqrt(value) * height * .9);
-    signalContext.fillRect((index + .38) * step, (height - bar) / 2, step * .24, bar);
+    const bar = Math.max(4, Math.sqrt(value) * height * 0.9);
+    signalContext.fillRect(
+      (index + 0.38) * step,
+      (height - bar) / 2,
+      step * 0.24,
+      bar,
+    );
   }
   signalContext.globalAlpha = 1;
 }
 
 function renderStatus(state) {
-  const attemptChanged = state.attempt !== undefined && state.attempt !== jobState.attempt;
+  const attemptChanged =
+    state.attempt !== undefined && state.attempt !== jobState.attempt;
   if (attemptChanged && isBusy() && jobStartedAt) {
-    appendProcessingLog("Starting a new transcription attempt. Previous results are backed up.");
+    appendProcessingLog(
+      "Starting a new transcription attempt. Previous results are backed up.",
+    );
     jobStartedAt = performance.now();
   }
   const restartChanged = state.restarting && !jobState.restarting;
   jobState = state;
-  if (restartChanged) appendProcessingLog("Restart requested. Waiting for the engine to stop.");
+  if (restartChanged)
+    appendProcessingLog("Restart requested. Waiting for the engine to stop.");
   const recording = state.phase === "recording";
   const previousPhase = phase;
   const changed = phase !== state.phase || attemptChanged;
   if (recording && changed) recordingSince = performance.now();
   phase = state.phase;
-  const beginsAttempt = attemptChanged && state.phase !== "idle" && ["idle", "done", "failed"].includes(previousPhase);
+  const beginsAttempt =
+    attemptChanged &&
+    state.phase !== "idle" &&
+    ["idle", "done", "failed"].includes(previousPhase);
   renderProcessingStatus(state, changed, previousPhase, beginsAttempt);
   updateActiveJob(recording || phase === "starting" ? "record" : "log");
   const recordLabel = recording ? "Stop recording" : "Start recording";
@@ -901,7 +1085,8 @@ function renderStatus(state) {
   captionTrack.disabled = captionBusy;
   captionSubmit.disabled = pendingCommand || isBusy();
   if (state.captions) {
-    captionStatus.textContent = state.error || (state.subtitle_path ? "Subtitles saved." : phases[phase]);
+    captionStatus.textContent =
+      state.error || (state.subtitle_path ? "Subtitles saved." : phases[phase]);
     captionOutput.hidden = !state.subtitle_path;
     captionOutput.value = state.subtitle_path || "";
   }
@@ -912,10 +1097,14 @@ function renderStatus(state) {
   renderSignal(recording, state.level);
   if (!state.captions && !selected && changed) {
     renderText("empty-title", isBusy() ? phases[phase] : "No sessions yet");
-    renderText("empty-description", recording
-      ? "Select Stop to save the audio and start processing."
-      : isBusy() ? "The session will appear in History when processing finishes."
-        : "Your recordings, transcripts and summaries will appear here.");
+    renderText(
+      "empty-description",
+      recording
+        ? "Select Stop to save the audio and start processing."
+        : isBusy()
+          ? "The session will appear in History when processing finishes."
+          : "Your recordings, transcripts and summaries will appear here.",
+    );
   }
 }
 
@@ -978,7 +1167,8 @@ function selectSession(event) {
   const row = event.target.closest(".session-row");
   if (!row || mutatingSession) return;
   if (event.target.closest(".session-actions")) {
-    if (menuOpener === row.querySelector(".session-actions")) closeSessionMenu(true);
+    if (menuOpener === row.querySelector(".session-actions"))
+      closeSessionMenu(true);
     else openSessionMenu(row);
     return;
   }
@@ -996,10 +1186,14 @@ for (const list of [history, recent]) {
     const row = event.target.closest(".session-row");
     if (!row) return;
     event.preventDefault();
-    openSessionMenu(row, event.button === 2 ? { x: event.clientX, y: event.clientY } : undefined);
+    openSessionMenu(
+      row,
+      event.button === 2 ? { x: event.clientX, y: event.clientY } : undefined,
+    );
   });
   list.addEventListener("keydown", (event) => {
-    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10"))
+      return;
     const row = event.target.closest(".session-row");
     if (!row) return;
     event.preventDefault();
@@ -1017,21 +1211,38 @@ sessionMenu.addEventListener("keydown", (event) => {
   const current = available.indexOf(document.activeElement);
   let next;
   switch (event.key) {
-    case "ArrowDown": next = (current + 1) % available.length; break;
-    case "ArrowUp": next = (current + available.length - 1) % available.length; break;
-    case "Home": next = 0; break;
-    case "End": next = available.length - 1; break;
-    default: return;
+    case "ArrowDown":
+      next = (current + 1) % available.length;
+      break;
+    case "ArrowUp":
+      next = (current + available.length - 1) % available.length;
+      break;
+    case "Home":
+      next = 0;
+      break;
+    case "End":
+      next = available.length - 1;
+      break;
+    default:
+      return;
   }
   event.preventDefault();
   available[next].focus();
 });
 document.addEventListener("pointerdown", (event) => {
-  if (!sessionMenu.contains(event.target) && !menuOpener?.contains(event.target)) closeSessionMenu();
+  if (
+    !sessionMenu.contains(event.target) &&
+    !menuOpener?.contains(event.target)
+  )
+    closeSessionMenu();
 });
-document.addEventListener("scroll", (event) => {
-  if (event.target !== sessionMenu) closeSessionMenu();
-}, true);
+document.addEventListener(
+  "scroll",
+  (event) => {
+    if (event.target !== sessionMenu) closeSessionMenu();
+  },
+  true,
+);
 window.addEventListener("resize", () => closeSessionMenu(true));
 deleteDialog.addEventListener("close", confirmSessionDeletion);
 audioInput.addEventListener("change", () => {
@@ -1049,21 +1260,29 @@ record.addEventListener("click", () => {
   }
 });
 captionBrowse.addEventListener("click", pickCaptionMedia);
-setupModelControls();
-byId("cancel-model-download").addEventListener("click", () => void modelAction("cancel_model_download", {}));
+if (!window.lovelaceWeb) setupModelControls();
+byId("cancel-model-download").addEventListener(
+  "click",
+  () => void modelAction("cancel_model_download", {}),
+);
 deleteModelDialog.addEventListener("close", () => {
   const id = pendingModelDeletion;
   pendingModelDeletion = null;
-  if (deleteModelDialog.returnValue === "delete" && id) void modelAction("delete_model", { id });
+  if (deleteModelDialog.returnValue === "delete" && id)
+    void modelAction("delete_model", { id });
 });
 settingsForm.addEventListener("submit", saveSettings);
-settingsForm.addEventListener("change", () => { settingsStatus.textContent = ""; });
+settingsForm.addEventListener("change", () => {
+  settingsStatus.textContent = "";
+});
 byId("captions-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const media = captionMedia.value.trim().replace(/^"(.*)"$/, "$1");
   if (!media || isBusy() || pendingCommand) return;
   void command("generate_captions", {
-    media, language: captionLanguage.value, audioTrack: Number(captionTrack.value),
+    media,
+    language: captionLanguage.value,
+    audioTrack: Number(captionTrack.value),
   });
 });
 retry.addEventListener("click", () => {
@@ -1073,8 +1292,15 @@ retry.addEventListener("click", () => {
   }
 });
 function canRestart(id) {
-  return Boolean(id) && !pendingCommand && !jobState.restarting && (!isBusy()
-    || (!jobState.captions && jobState.session === id && ["preparing", "transcribing", "synthesizing"].includes(phase)));
+  return (
+    Boolean(id) &&
+    !pendingCommand &&
+    !jobState.restarting &&
+    (!isBusy() ||
+      (!window.lovelaceWeb && !jobState.captions &&
+        jobState.session === id &&
+        ["preparing", "transcribing", "synthesizing"].includes(phase)))
+  );
 }
 function requestRestart(id) {
   if (!canRestart(id)) return;
@@ -1085,7 +1311,8 @@ function requestRestart(id) {
 restart.addEventListener("click", () => requestRestart(selected?.id));
 logRestart.addEventListener("click", () => requestRestart(jobState.session));
 logResume.addEventListener("click", () => {
-  if (jobState.session && !isBusy()) void command("retry", { id: jobState.session, language: language.value });
+  if (jobState.session && !isBusy())
+    void command("retry", { id: jobState.session, language: language.value });
 });
 restartDialog.addEventListener("close", () => {
   const args = pendingRestart;
@@ -1111,7 +1338,14 @@ play.addEventListener("click", async () => {
   }
 });
 seek.addEventListener("input", () => seekAudio(Number(seek.value)));
-for (const name of ["durationchange", "timeupdate", "play", "pause", "ended", "emptied"]) {
+for (const name of [
+  "durationchange",
+  "timeupdate",
+  "play",
+  "pause",
+  "ended",
+  "emptied",
+]) {
   audio.addEventListener(name, renderPlayer);
 }
 audio.addEventListener("loadedmetadata", () => {
@@ -1120,28 +1354,43 @@ audio.addEventListener("loadedmetadata", () => {
   renderPlayer();
 });
 audio.addEventListener("error", () => {
-  if (audio.hasAttribute("src")) showMessage("Could not load this session’s audio.");
+  if (audio.hasAttribute("src"))
+    showMessage("Could not load this session’s audio.");
 });
 
-void window.__TAURI__.event.listen("session-active", () => {
-  showMessage(phase === "recording"
-    ? "Stop recording before closing Lovelace."
-    : "Wait for the session to finish before closing Lovelace.");
-}).catch((error) => console.error(error));
-void window.__TAURI__.event.listen("model-download-active", () => {
-  showView("settings");
-  showMessage("Finish or cancel the download before closing Lovelace.");
-}).catch((error) => console.error(error));
-void window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload }) => {
-  if (payload.type !== "drop" || workspace.dataset.view !== "captions" || captionMedia.disabled) return;
-  if (payload.paths.length !== 1) {
-    showMessage("Drop one media file at a time.");
-    return;
-  }
-  showMessage();
-  captionMedia.value = payload.paths[0];
-  captionMedia.focus();
-}).catch((error) => console.error(error));
+void window.__TAURI__?.event
+  .listen("session-active", () => {
+    showMessage(
+      phase === "recording"
+        ? "Stop recording before closing Lovelace."
+        : "Wait for the session to finish before closing Lovelace.",
+    );
+  })
+  .catch((error) => console.error(error));
+void window.__TAURI__?.event
+  .listen("model-download-active", () => {
+    showView("settings");
+    showMessage("Finish or cancel the download before closing Lovelace.");
+  })
+  .catch((error) => console.error(error));
+void window.__TAURI__?.webview
+  .getCurrentWebview()
+  .onDragDropEvent(({ payload }) => {
+    if (
+      payload.type !== "drop" ||
+      workspace.dataset.view !== "captions" ||
+      captionMedia.disabled
+    )
+      return;
+    if (payload.paths.length !== 1) {
+      showMessage("Drop one media file at a time.");
+      return;
+    }
+    showMessage();
+    captionMedia.value = payload.paths[0];
+    captionMedia.focus();
+  })
+  .catch((error) => console.error(error));
 void poll();
 void loadSettings();
 void refreshModels();

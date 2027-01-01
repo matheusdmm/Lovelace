@@ -1,0 +1,9 @@
+**
+!ui/
+!ui/**
+!web/
+!web/*.js
+!web/tinyasr/
+!web/tinyasr/**
+!web/bun.lock
+!web/package.json
