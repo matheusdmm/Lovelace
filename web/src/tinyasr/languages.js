@@ -37,6 +37,35 @@ export function languageName(code) {
   return variants.has(code) ? name + " (" + variants.get(code) + ")" : name;
 }
 
+export function defaultSpokenLanguage(browser) {
+  const preferred = browser.languages?.length
+    ? browser.languages
+    : [browser.language];
+  for (const tag of preferred) {
+    if (!tag) continue;
+    let locale;
+    try {
+      locale = new Intl.Locale(tag);
+    } catch {
+      continue;
+    }
+    const { language, region, script } = locale;
+    if (languages.has(locale.baseName)) return locale.baseName;
+    const regional = language + "-" + region;
+    if (region && languages.has(regional)) return regional;
+    // Some packs use custom codes instead of standard locale tags.
+    if (language === "sr" && script === "Latn") return "sr_latn";
+    if (language === "nb" || language === "no") return "no-Bokmål";
+    if (language === "nn") return "no-Nynorsk";
+    if (language === "ku" || language === "kmr") return "ku-Kurmanji";
+    if (language === "ckb") return "ku-Sorani";
+    if (languages.has(language)) return language;
+    const scripted = language + "-" + locale.maximize().script;
+    if (languages.has(scripted)) return scripted;
+  }
+  return "en";
+}
+
 export function whisperCode(code) {
   if (code === "no-Nynorsk") return "nn";
   const root = code.split(/[-_]/)[0];

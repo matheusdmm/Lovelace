@@ -9,9 +9,13 @@ if (!html.includes("./app.js")) throw Error("Missing shared UI entry");
 const webHtml = new HTMLRewriter()
   .on("head", {
     element(head) {
-      head.append('<link rel="stylesheet" href="./mobile.css">', {
-        html: true,
-      });
+      head.append(
+        `<link rel="stylesheet" href="./mobile.css">
+        <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+        <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+        <link rel="manifest" href="./manifest.json">`,
+        { html: true },
+      );
     },
   })
   .on('meta[name="viewport"]', {

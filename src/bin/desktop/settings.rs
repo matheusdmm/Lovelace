@@ -12,10 +12,10 @@ use tauri::{Manager, State, Theme, WebviewWindow, WebviewWindowBuilder};
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Appearance {
-    #[default]
     System,
     Light,
     Dark,
+    #[default]
     Loveless,
 }
 
@@ -226,10 +226,8 @@ mod tests {
     fn loveless_uses_dark_window_chrome_and_survives_reopening() -> Result<()> {
         let root = tempfile::tempdir()?;
         let path = root.path().join("settings.json");
-        let settings = Preferences {
-            appearance: Appearance::Loveless,
-            ..Preferences::default()
-        };
+        let settings = read_preferences(&path)?;
+        assert_eq!(settings.appearance, Appearance::Loveless);
         assert_eq!(settings.appearance.native(), Some(Theme::Dark));
         write_preferences(&path, settings)?;
         let saved: serde_json::Value = serde_json::from_reader(fs::File::open(&path)?)?;

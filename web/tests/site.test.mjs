@@ -42,6 +42,20 @@ try {
   await page.context().setOffline(true);
   await page.reload();
   await page.waitForSelector("#install");
+  const installation = await page.evaluate(async () => {
+    const manifestUrl = document.querySelector('link[rel="manifest"]').href;
+    const manifest = await (await fetch(manifestUrl)).json();
+    const icons = [document.querySelector('link[rel="apple-touch-icon"]'), ...manifest.icons];
+    const sizes = await Promise.all(icons.map(async (icon) => {
+      const image = new Image();
+      image.src = icon.href || new URL(icon.src, manifestUrl).href;
+      await image.decode();
+      return [String(icon.sizes), image.naturalWidth, image.naturalHeight];
+    }));
+    return { start: new URL(manifest.start_url, manifestUrl).href, sizes };
+  });
+  assert.equal(installation.start, origin + "/app/");
+  assert.deepEqual(installation.sizes, [180, 192, 512].map(n => [`${n}x${n}`, n, n]));
   assert.deepEqual(errors, []);
   console.log("Offline app passed");
 } finally {

@@ -11,7 +11,31 @@ import {
   para,
   vad,
 } from "../src/tinyasr/catalog.js";
-import { languageName, whisperCode } from "../src/tinyasr/languages.js";
+import {
+  defaultSpokenLanguage,
+  languageName,
+  whisperCode,
+} from "../src/tinyasr/languages.js";
+
+test("browser preferences select the first supported spoken language", () => {
+  for (const [languages, expected] of [
+    [["invalid_tag", "cy-GB", "fr-CA", "en-US"], "fr"],
+    [["pt-BR"], "pt"],
+    [["ar-EG"], "ar-EG"],
+    [["zh-TW"], "zh-Hant"],
+    [["zh-CN"], "zh-Hans"],
+    [["sr-Latn-RS"], "sr_latn"],
+    [["nb-NO"], "no-Bokmål"],
+    [["cy-GB"], "en"],
+  ]) {
+    assert.equal(defaultSpokenLanguage({ languages }), expected);
+  }
+  assert.equal(
+    defaultSpokenLanguage({ languages: [], language: "de-AT" }),
+    "de",
+  );
+  assert.equal(defaultSpokenLanguage({}), "en");
+});
 
 test("TinyASR language catalog and shared packs", () => {
   assert.equal(packs.length, 37);

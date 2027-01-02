@@ -41,7 +41,7 @@ try {
       "--use-fake-ui-for-media-stream",
     ],
   });
-  const page = await browser.newPage();
+  const page = await browser.newPage({ locale: "fr-CA" });
   page.setDefaultTimeout(10000);
   const errors = [],
     remote = [];
@@ -75,6 +75,10 @@ try {
     );
   await resize(390);
   await visible(".advanced #install");
+  assert.equal(await page.inputValue("#language"), "fr");
+  assert.equal(await page.inputValue("#setting-language"), "fr");
+  assert.equal(await page.inputValue("#setting-appearance"), "loveless");
+  assert.equal(await page.getAttribute("html", "data-appearance"), "loveless");
   await fits();
   await resize(320, 568);
   await fits();
@@ -88,9 +92,9 @@ try {
   await page.fill(".mobile-sheet input", "Spanish");
   await page.getByRole("button", { name: "Spanish", exact: true }).click();
   await page.click("#setting-appearance + .picker");
-  await page.getByRole("button", { name: "Loveless", exact: true }).click();
+  await page.getByRole("button", { name: "System", exact: true }).click();
   await page.click("#save-settings");
-  await page.waitForSelector('html[data-appearance="loveless"]');
+  await page.waitForSelector('html[data-appearance="system"]');
   await page.goBack();
   await visible(".recorder");
   assert.equal(await page.textContent("#language + .picker"), "Spanish");
@@ -115,6 +119,10 @@ try {
   await page.context().setOffline(true);
   await page.reload();
   await page.waitForFunction(() => !!window.lovelaceWeb);
+  await page.waitForFunction(
+    () => document.querySelector("#language").value === "es",
+  );
+  assert.equal(await page.getAttribute("html", "data-appearance"), "system");
   await page.evaluate(() => {
     // Keep the real AudioWorklet, storage and shared UI. Stub only inference.
     window.Worker = class {

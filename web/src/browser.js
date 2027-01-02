@@ -6,6 +6,7 @@ import { probeGPU } from "./gpu.js";
 import { beginLive } from "./tinyasr/live.js";
 import { setupNavigation } from "./mobile.js";
 import {
+  defaultSpokenLanguage,
   languageMenu,
   languageName,
   whisperCode,
@@ -317,10 +318,11 @@ async function invoke(name, args = {}) {
     case "get_settings":
       return {
         backdrops: ["solid"],
-        preferences: JSON.parse(localStorage.getItem("lovelace-settings")) ?? {
-          appearance: "system",
+        preferences: {
+          appearance: "loveless",
           backdrop: "solid",
-          spoken_language: "pt",
+          spoken_language: defaultSpokenLanguage(navigator),
+          ...JSON.parse(localStorage.getItem("lovelace-settings")),
         },
       };
     case "save_settings":
